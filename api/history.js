@@ -326,7 +326,7 @@ Reply shape:
 const photoCache = new Map();
 const UA = "ShowMeTheHistory/1.0 (Learn...Wow!; https://nusparklearnwow.com)";
 const stripTags = h => String(h || "").replace(/<[^>]*>/g, " ").replace(/&[a-z#0-9]+;/gi, " ").replace(/\s+/g, " ").trim();
-const BAD = /\b(nude|naked|nsfw|erotic|corpse|gore|blood|logo|icon|advert|box art|diagram|chart|map of|svg)\b/i;
+const BAD = /\b(nude|naked|nsfw|erotic|corpse|gore|blood|logo|icon|advert|box art|diagram|chart|map of|svg|efta\d*|fbi|federal bureau of investigation|evidence|exhibit|mugshot|arrest|crime|police|prison|court filing|lawsuit|epstein|protest|riot|war crime|weapon|gun)\b/i;
 async function getJSON(url, ms) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms || 7000);
   try { const r = await fetch(url, { headers: { "User-Agent": UA, "Accept": "application/json" }, signal: ctl.signal }); return r.ok ? await r.json() : null; }
@@ -346,7 +346,8 @@ async function commonsCandidates(q) {
     const desc = stripTags(md.ImageDescription && md.ImageDescription.value).slice(0, 300);
     const date = stripTags(md.DateTimeOriginal && md.DateTimeOriginal.value).slice(0, 40);
     const title = String(p.title || "").replace(/^File:/, "").replace(/\.[a-z]{3,4}$/i, "").replace(/_/g, " ");
-    if (BAD.test(title + " " + desc)) continue;
+    const artist = stripTags(md.Artist && md.Artist.value);
+    if (BAD.test(title + " " + desc + " " + artist) || /^EFTA/i.test(title)) continue;
     out.push({ url: ii.thumburl, page: ii.descriptionurl, title, desc, date, credit: (stripTags(md.Artist && md.Artist.value).slice(0, 60) || "Unknown") + " · " + lic, from: "Wikimedia Commons" });
   }
   return out;
@@ -393,6 +394,16 @@ async function asImage(url) {
     return { type: "image", source: { type: "base64", media_type: type, data: buf.toString("base64") } };
   } catch (e) { return null; } finally { clearTimeout(t); }
 }
+// Archive titles can be messy ("Electronic-range National NE6100 open, 12 January 2007 (upload date)").
+// Keep a clean, short title, and add the year only when it is an old one (the year the photo itself was taken).
+function tidyCaption(x) {
+  let t = String(x.title || "").replace(/\(upload date\)/gi, " ").replace(/\b\d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December) \d{4}\b/g, " ")
+    .replace(/\b(19|20)\d\d-\d\d-\d\d(\s+\d\d:\d\d(:\d\d)?)?\b/g, " ").replace(/\(\s*\d{5,}\s*\)/g, " ").replace(/\b\d{1,2}:\d\d(:\d\d)?\b/g, " ").replace(/\b(IMG|DSC|DSCN|P)_?\d{3,}\b/gi, " ").replace(/[_]+/g, " ").replace(/\s*[,;:-]\s*$/, "").replace(/\s{2,}/g, " ").trim();
+  if (t.length > 90) t = t.slice(0, 90).replace(/\s+\S*$/, "") + "...";
+  const y = (String(x.date || "").match(/\b(1[5-9]\d\d)\b/) || [])[1];   // only years before 2000
+  if (y && !t.includes(y)) t += ", " + y;
+  return t;
+}
 async function piecePhoto(b) {
   const topic = clip(b.topic, 100), q = safeQ(b.query) || topic;
   const i = Math.max(0, Math.min(3, parseInt(b.index, 10) || 0));
@@ -423,7 +434,7 @@ async function piecePhoto(b) {
           content.push(o.img);
         });
         content.push({ type: "text", text: `These are candidate photos for the "${ERA_INFO[ERAS[i]].name}" era (${years || "any years"}) of the topic "${topic}" in a family-friendly history lesson.
-Pick the ONE photo that clearly and actually shows ${topic} (or the thing this era is about) from roughly that time. ${i === 3 ? "For this era a modern, present-day photo is right." : "An older photo or a real historical picture from near that time is right; a modern photo is wrong for this era."} It must be family friendly, and not a logo, chart, map, document page or unrelated scene. If none truly fits, answer -1. Use the archive title and date to check the time.
+Pick the ONE photo that clearly and actually shows ${topic} (or the thing this era is about) from roughly that time. ${i === 3 ? "For this era a modern, present-day photo is right." : "An older photo or a real historical picture from near that time is right; a modern photo is wrong for this era."} It must be family friendly, and not a logo, chart, map, document page or unrelated scene. Skip any photo where a modern store or brand name is the main thing you notice (an old maker's name on a historic object is fine). If none truly fits, answer -1. Use the archive title and date to check the time.
 Reply with ONLY: <json>{"best": photo number or -1, "why": "a few words"}</json>` });
         const data = await anthropic([{ role: "user", content }], 0, 1000, FAST_MODEL);
         let text = ""; for (const block of data.content || []) if (block.type === "text") text += block.text;
@@ -433,7 +444,7 @@ Reply with ONLY: <json>{"best": photo number or -1, "why": "a few words"}</json>
       }
     } catch (e) { console.error("photo check", e.message); }
   }
-  const out = pick ? { url: pick.url, page: pick.page, caption: (pick.title + (pick.date && !pick.title.includes(pick.date.slice(0, 4)) ? ", " + pick.date : "")).slice(0, 160), credit: pick.credit, from: pick.from } : { none: true };
+  const out = pick ? { url: pick.url, page: pick.page, caption: tidyCaption(pick), credit: pick.credit, from: pick.from } : { none: true };
   if (photoCache.size > 400) photoCache.clear();
   photoCache.set(ck, out);
   return out;
