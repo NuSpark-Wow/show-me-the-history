@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- LearnWow member pass (do not remove): gets the member pass from nusparklearnwow.com and shows the Join screen when a visitor runs out of tries -->
+<script>
+(function () {
+  if (window.__lwgate) return; window.__lwgate = 1;
+  var JOIN = "https://nusparklearnwow.com/join/", LOGIN = "https://nusparklearnwow.com/membership-login/";
+  var LW = { pass: null, vid: "" };
+  try { LW.vid = localStorage.getItem("lw_vid") || ""; if (!LW.vid) { LW.vid = (Date.now().toString(36) + Math.random().toString(36).slice(2, 12)); localStorage.setItem("lw_vid", LW.vid); } }
+  catch (e) { LW.vid = "s" + Math.random().toString(36).slice(2, 12); }
+  var okHost = /(^|\.)(nusparklearnwow|nusparkpublishing|nusparkmarketing)\.com$/;
+  var ready = new Promise(function (done) {
+    if (window.parent === window) return done();
+    var fin = false, end = function () { if (!fin) { fin = true; done(); } };
+    window.addEventListener("message", function (e) {
+      var d = e.data; if (!d || d.type !== "lw-pass") return;
+      try { if (!okHost.test(new URL(e.origin).hostname)) return; } catch (x) { return; }
+      LW.pass = d.pass || null;
+      if (d.vid && /^[a-z0-9]{6,40}$/i.test(d.vid)) LW.vid = "w" + d.vid;
+      end();
+    });
+    try { window.parent.postMessage({ type: "lw-pass-request" }, "*"); } catch (x) {}
+    setTimeout(end, 1500);
+  });
+
+  var lastAct = 0;
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { window.addEventListener(ev, function (e) { if (e.isTrusted) lastAct = Date.now(); }, true); });
+
+  var shown = false;
+  function show(j) {
+    if (shown) return; shown = true;
+    var reason = j && j.lwgate;
+    var title = reason === "budget" ? "You've reached this month's limit" : reason === "preview" ? "This is a members feature" : "You've used your tries";
+    var text = reason === "budget"
+      ? "Your membership has hit its monthly usage limit. It resets at the start of next month. Questions? Contact us at nusparklearnwow.com/support."
+      : "Join LearnWow to unlock all 30+ experiences. 7-day trial, then $29.99/month. Cancel anytime.";
+    var box = document.createElement("div");
+    box.setAttribute("style", "position:fixed;inset:0;z-index:2147483647;background:rgba(10,25,60,.72);display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif");
+    var btn = "display:inline-block;margin:6px;padding:14px 28px;border-radius:40px;font-weight:800;font-size:17px;text-decoration:none;";
+    box.innerHTML =
+      '<div style="background:#123166;color:#fff;max-width:440px;width:100%;border-radius:22px;padding:30px 26px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35)">' +
+      '<div style="font-size:40px;line-height:1;color:#F2B33D">&#10022;</div>' +
+      '<div style="font-size:24px;font-weight:800;margin:10px 0 8px">' + title + '</div>' +
+      '<div style="font-size:16px;line-height:1.5;opacity:.92;margin-bottom:18px">' + text + '</div>' +
+      (reason === "budget" ? "" : '<a target="_top" href="' + JOIN + '" style="' + btn + 'background:#F2B33D;color:#123166">Join Now</a>') +
+      '<a target="_top" href="' + LOGIN + '" style="' + btn + 'background:transparent;color:#fff;border:2px solid rgba(255,255,255,.6)">Member Log In</a>' +
+      '<div><button type="button" style="margin-top:10px;background:none;border:0;color:#cfd8ef;font-size:14px;cursor:pointer;text-decoration:underline">Keep looking around</button></div>' +
+      "</div>";
+    box.querySelector("button").onclick = function () { box.remove(); shown = false; };
+    (document.body || document.documentElement).appendChild(box);
+  }
+
+  // Tries left: a small note for visitors ("3 of 8 tries left"), plus a friendly heads-up on the last one.
+  var nudged = false;
+  function tries(left, total) {
+    if (!(left >= 0)) return;
+    var el = document.getElementById("lwTries");
+    if (!el) {
+      el = document.createElement("div"); el.id = "lwTries";
+      el.setAttribute("style", "position:fixed;left:12px;bottom:12px;z-index:2147483646;background:#123166;color:#fff;border:2px solid #F2B33D;border-radius:999px;padding:7px 12px 7px 14px;font:600 13px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.3);display:flex;gap:8px;align-items:center");
+      (document.body || document.documentElement).appendChild(el);
+    }
+    el.innerHTML = '<span>&#10022; ' + left + (total ? ' of ' + total : '') + ' tr' + (left === 1 ? 'y' : 'ies') + ' left</span><a target="_top" href="' + JOIN + '" style="color:#F2B33D;font-weight:800;text-decoration:none">Join</a><button type="button" aria-label="Hide" style="background:none;border:0;color:#cfd8ef;font-size:15px;cursor:pointer;padding:0 0 0 2px">&times;</button>';
+    el.querySelector("button").onclick = function () { el.remove(); };
+    if (left === 1 && !nudged) {
+      nudged = true;
+      var n = document.createElement("div");
+      n.setAttribute("style", "position:fixed;left:12px;bottom:58px;z-index:2147483646;max-width:300px;background:#fff;color:#123166;border-radius:14px;padding:12px 14px;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.3);border-top:4px solid #F2B33D");
+      n.innerHTML = '<b>One try left!</b><br>Members get every one of the 30+ experiences, with no limits. Start with a 7-day trial and cancel anytime.<div style="margin-top:8px"><a target="_top" href="' + JOIN + '" style="background:#F2B33D;color:#123166;font-weight:800;padding:7px 14px;border-radius:999px;text-decoration:none">See membership</a> <button type="button" style="background:none;border:0;color:#123166;text-decoration:underline;cursor:pointer;font-size:13px">Got it</button></div>';
+      n.querySelector("button").onclick = function () { n.remove(); };
+      (document.body || document.documentElement).appendChild(n);
+      setTimeout(function () { if (n.parentNode) n.remove(); }, 15000);
+    }
+  }
+
+  var of = window.fetch && window.fetch.bind(window);
+  if (!of) return;
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : (input && input.url) || String(input || "");
+    var u; try { u = new URL(url, location.href); } catch (e) { return of(input, init); }
+    if (u.origin !== location.origin || u.pathname.indexOf("/api/") !== 0) return of(input, init);
+    var act = Date.now() - lastAct < 30000;
+    return ready.then(function () {
+      var o = {}; if (init) for (var k in init) o[k] = init[k];
+      var hd = new Headers(o.headers || (typeof input !== "string" && input && input.headers) || undefined);
+      if (LW.pass) hd.set("x-lw-pass", LW.pass);
+      hd.set("x-lw-vid", LW.vid);
+      if (act) hd.set("x-lw-act", "1");
+      o.headers = hd;
+      return of(input, o);
+    }).then(function (r) {
+      if (r.status === 402) r.clone().json().then(function (j) { if (j && j.lwgate) show(j); }).catch(function () {});
+      try { var tl = r.headers.get("x-lw-left"); if (tl !== null && r.status !== 402) tries(parseInt(tl, 10), parseInt(r.headers.get("x-lw-total") || "0", 10)); } catch (e) {}
+      return r;
+    });
+  };
+})();
+</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Show Me the History | Learn...Wow! | NuSparkLearnWow.com</title>
+<meta name="description" content="Where everyday things came from, how they spread and why they matter today. Pick a topic and meet the history experts. From Learn...Wow!">
+<meta property="og:title" content="Show Me the History | Learn...Wow!">
+<meta property="og:description" content="Origins, Early History, Later History and Today+: the story behind everyday things. Wow...who knew?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#2b2118;--ink:#2a241e;--muted:#6b6157;--paper:#fbf7f0;--card:#fff;--line:#e6ddd0;--gold:#d99a2b;
+  --o:#8b5a2b;--o-soft:#f6ece1;--e:#1f4e8c;--e-soft:#e6eef8;--l:#2e7d4f;--l-soft:#e6f4ec;--t:#e07a1f;--t-soft:#fdf0e3;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--paper);padding-bottom:110px;line-height:1.55}
+button,input,select{font-family:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+
+/* banner of photos (one per category) */
+.banner{display:grid;grid-template-columns:repeat(10,1fr);height:104px;overflow:hidden;background:var(--navy)}
+.bn{position:relative;border:0;padding:0;background:#3a2d22;overflow:hidden;color:#fff}
+.bn img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .4s;filter:sepia(.25)}
+.bn:hover img{transform:scale(1.08);filter:none}
+.bn .bi{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:32px}
+.bn .bl{position:absolute;left:0;right:0;bottom:0;padding:18px 5px 6px;font-size:11px;font-weight:800;text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.75));line-height:1.2}
+@media (max-width:900px){.banner{grid-template-columns:repeat(10,96px);overflow-x:auto;height:86px}.bn .bl{font-size:10px}}
+
+/* header: a timeline ribbon */
+header.top{background:linear-gradient(180deg,#f4ead9,#fbf7f0);border-bottom:8px solid var(--navy);position:relative}
+.head{padding:22px 0 20px;text-align:center}
+.kicker{display:inline-block;background:var(--navy);color:#ffd166;font-weight:800;letter-spacing:.14em;font-size:12px;padding:5px 12px;border-radius:999px}
+h1{font-family:Fraunces,Georgia,serif;font-weight:900;font-size:clamp(32px,5.6vw,58px);margin:10px 0 4px;color:var(--navy);letter-spacing:-.01em;line-height:1.05}
+.sub{font-size:17px;color:var(--muted);margin:6px auto 14px;max-width:660px}
+.ribbon{display:flex;justify-content:center;align-items:center;gap:0;flex-wrap:wrap;margin:6px auto 0;max-width:760px}
+.rb{display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px;color:#fff;background:var(--c);padding:7px 14px}
+.rb:first-child{border-radius:999px 0 0 999px}.rb:last-child{border-radius:0 999px 999px 0}
+@media (max-width:560px){.rb{font-size:12px;padding:6px 9px}}
+.lvlbar{margin-top:14px;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.toggle{display:inline-flex;background:#fff;border:2px solid var(--navy);border-radius:999px;overflow:hidden}
+.toggle button{border:0;background:none;padding:7px 14px;font-weight:700;color:var(--navy);font-size:14px}
+.toggle button.on{background:var(--navy);color:#fff}
+
+/* sections */
+section{padding:26px 0}
+.sec-title{font-family:Fraunces,Georgia,serif;font-size:28px;margin:0 0 4px;color:var(--navy)}
+.intro{color:var(--muted);margin:0 0 16px}
+.btn{border:0;border-radius:999px;padding:12px 22px;font-weight:800;font-size:15px;background:var(--navy);color:#fff}
+.btn.gold{background:var(--gold);color:var(--navy)}
+.btn.ghost{background:#fff;color:var(--navy);border:2px solid var(--navy)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+/* start: pick a level */
+.who{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:760px;margin:0 auto}
+.whoc{background:#fff;border:2px solid var(--line);border-radius:20px;padding:22px;text-align:left;transition:transform .15s,border-color .15s}
+.whoc:hover{transform:translateY(-3px);border-color:var(--navy)}
+.whoc .big{font-size:40px}
+.whoc b{display:block;font-family:Fraunces,Georgia,serif;font-size:24px;color:var(--navy);margin:6px 0 4px}
+.whoc span{color:var(--muted);font-size:15px}
+@media (max-width:620px){.who{grid-template-columns:1fr}}
+
+/* categories */
+.cats{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.cat{position:relative;border:0;border-radius:16px;overflow:hidden;height:140px;background:var(--navy);color:#fff;text-align:left;padding:0}
+.cat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85;transition:transform .4s;filter:sepia(.2)}
+.cat:hover img{transform:scale(1.06)}
+.cat .ci{position:absolute;top:10px;left:12px;font-size:28px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
+.cat .cn{position:absolute;left:0;right:0;bottom:0;padding:30px 12px 10px;font-weight:800;font-size:15px;line-height:1.25;background:linear-gradient(transparent,rgba(0,0,0,.8))}
+@media (max-width:900px){.cats{grid-template-columns:repeat(2,1fr)}.cat{height:118px}}
+
+/* type any topic */
+.own{background:#fff;border:2px dashed #cdbfa9;border-radius:16px;padding:16px;margin-top:20px}
+.own label{display:block;font-weight:800;color:var(--navy);margin-bottom:2px}
+.own .ex{font-size:14px;color:var(--muted);margin:0 0 8px}
+.own input{flex:1;min-width:200px;font-size:16px;padding:12px 14px;border:2px solid var(--line);border-radius:12px}
+
+/* topic picks */
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.pick{background:#fff;border:2px solid var(--line);border-radius:16px;overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column;transition:transform .15s,border-color .15s}
+.pick:hover{transform:translateY(-3px);border-color:var(--navy)}
+.pick .ph{height:130px;background:#efe6d8;position:relative;display:flex;align-items:center;justify-content:center;font-size:46px}
+.pick .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pick .pb{padding:12px 14px 14px}
+.pick b{display:block;font-size:17px;color:var(--navy);margin-bottom:4px}
+.pick p{margin:0;font-size:14px;color:var(--muted)}
+@media (max-width:860px){.picks{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:540px){.picks{grid-template-columns:1fr}}
+.skel{height:220px;border-radius:16px;background:linear-gradient(90deg,#f1ebe1,#faf6ef,#f1ebe1);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* loading */
+.loading{text-align:center;padding:40px 16px}
+.spin{width:54px;height:54px;border-radius:50%;border:6px solid #ece4d8;border-top-color:var(--o);border-right-color:var(--e);border-bottom-color:var(--l);border-left-color:var(--t);animation:rot 1s linear infinite;margin:0 auto 14px}
+@keyframes rot{to{transform:rotate(360deg)}}
+.loading p{color:var(--muted);font-size:16px;min-height:24px}
+
+/* the story */
+.lhead{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.lhead h2{font-family:Fraunces,Georgia,serif;font-size:clamp(26px,4vw,40px);margin:0;color:var(--navy)}
+.host{display:flex;gap:14px;align-items:flex-start;background:var(--navy);color:#fff;border-radius:18px;padding:16px 18px;margin:16px 0}
+.host .mic{flex:none;width:46px;height:46px;border-radius:50%;background:#ffd166;color:var(--navy);display:flex;align-items:center;justify-content:center;font-size:22px}
+.host b{color:#ffd166;font-size:13px;letter-spacing:.08em}
+.host p{margin:2px 0 0;font-size:17px}
+.host.talk .mic{animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(255,209,102,.3)}}
+
+/* the four eras as a timeline */
+.timeline{position:relative;padding-left:34px}
+.timeline:before{content:"";position:absolute;left:13px;top:8px;bottom:8px;width:4px;border-radius:4px;background:linear-gradient(var(--o),var(--e),var(--l),var(--t))}
+.era{position:relative;background:#fff;border:2px solid var(--line);border-top:6px solid var(--c);border-radius:18px;padding:16px 18px;margin-bottom:16px;transition:box-shadow .3s,transform .3s,opacity .3s}
+.era:before{content:"";position:absolute;left:-30px;top:20px;width:18px;height:18px;border-radius:50%;background:var(--c);border:4px solid var(--paper);box-shadow:0 0 0 2px var(--c)}
+.timeline.live .era{opacity:.55}
+.timeline.live .era.talk{opacity:1;transform:scale(1.01);box-shadow:0 14px 34px rgba(43,33,24,.18);border-color:var(--c)}
+@media (prefers-reduced-motion:reduce){.era{transition:none}.timeline.live .era.talk{transform:none}}
+.era .eh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.era .ic{width:38px;height:38px;border-radius:50%;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.era .en{font-family:Fraunces,Georgia,serif;font-size:22px;color:var(--c);font-weight:700;line-height:1.1}
+.era .ey{font-size:13px;font-weight:800;color:var(--muted);letter-spacing:.04em}
+.era .ex{margin-left:auto;font-size:12px;font-weight:800;color:var(--c);background:var(--soft);border-radius:999px;padding:4px 10px}
+.era p.tx{margin:0;font-size:16px}
+.era p.tx b{color:var(--c)}
+.keything{margin-top:12px;border-radius:14px;padding:12px 14px;color:#fff;background:radial-gradient(circle at 15% 20%,rgba(255,255,255,.18),transparent 55%),linear-gradient(135deg,var(--c),var(--c2));display:flex;gap:10px;align-items:flex-start}
+.keything .kt{font-size:24px;line-height:1}
+.keything small{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;color:#ffe9a8}
+.keything span{font-size:16px;font-weight:700}
+.legend{margin-top:10px;border:2px dashed var(--line);border-radius:12px;padding:9px 12px;font-size:14.5px;background:#fffdf8}
+.legend .lt{display:inline-block;font-weight:800;font-size:12px;border-radius:999px;padding:2px 9px;margin-right:6px;color:#fff;background:#6b6157}
+.legend .lt.fact{background:#2e7d4f}.legend .lt.legend{background:#b5462b}.legend .lt.disputed{background:#a87a12}
+.ephoto{margin-top:12px;border-radius:14px;overflow:hidden;background:#efe6d8;position:relative}
+.ephoto img{display:block;width:100%;max-height:340px;object-fit:cover}
+.ephoto .cap{font-size:12.5px;color:var(--muted);background:#fff;padding:7px 10px;border-top:1px solid var(--line)}
+.ephoto .cap a{color:var(--e)}
+.ekeys{margin-top:10px;font-size:14px;color:var(--ink)}
+.ekeys b{color:var(--navy)}
+.era.wait p.tx{color:var(--muted)}
+.mini{display:inline-block;width:14px;height:14px;border-radius:50%;border:3px solid #e6ddd0;border-top-color:var(--c,var(--navy));animation:rot .8s linear infinite;vertical-align:-2px;margin-right:6px}
+.retry{margin-top:8px;border:0;border-radius:999px;padding:7px 14px;font-weight:800;background:var(--navy);color:#fff}
+
+/* end area */
+.takeaway{background:#fff;border:3px solid var(--gold);border-radius:18px;padding:18px;margin-top:6px}
+.takeaway h3{font-family:Fraunces,Georgia,serif;color:var(--navy);margin:0 0 6px;font-size:24px}
+.takeaway p{margin:0;font-size:18px;font-weight:600}
+.thennow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.tn{border-radius:14px;padding:12px 14px}
+.tn small{display:block;font-weight:800;font-size:12px;letter-spacing:.1em}
+.tn.then{background:var(--o-soft)}.tn.then small{color:var(--o)}
+.tn.now{background:var(--t-soft)}.tn.now small{color:var(--t)}
+@media (max-width:600px){.thennow{grid-template-columns:1fr}}
+.dig{background:#fff;border:2px solid var(--line);border-radius:18px;padding:18px;margin-top:18px}
+.dig h3{font-family:Fraunces,Georgia,serif;color:var(--navy);margin:0 0 2px;font-size:24px}
+.dig .ex{font-size:14px;color:var(--muted);margin:0 0 12px}
+.parts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.part{border:2px solid var(--line);background:#fffdf8;border-radius:14px;padding:12px;font-weight:800;color:var(--navy);text-align:left;font-size:15px;display:flex;gap:8px;align-items:center}
+.part:hover{border-color:var(--navy)}
+.part.done{background:#f3ede3;color:var(--muted)}
+.part .pe{font-size:22px}
+@media (max-width:700px){.parts{grid-template-columns:repeat(2,1fr)}}
+.digout .dpart{border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:14px;background:#fff}
+.dpart h4{font-family:Fraunces,Georgia,serif;font-size:21px;margin:0 0 8px;color:var(--navy)}
+.drow{border-left:5px solid var(--c);background:var(--soft);border-radius:10px;padding:8px 12px;margin:8px 0}
+.drow .dl{font-weight:800;color:var(--c);font-size:14px}
+.drow p{margin:2px 0 0}
+.drow p b{color:var(--c)}
+.drow .dk{font-size:14px;margin-top:4px;font-weight:700}
+.full{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.sources{margin-top:18px;font-size:13px;color:var(--muted)}
+.sources ol{margin:6px 0 0;padding-left:20px}
+.sources a{color:var(--e)}
+
+/* ask */
+.ask{background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px;margin-top:18px}
+.ask h3{margin:0 0 2px;color:var(--navy);font-size:18px}
+.ask .ex{font-size:14px;color:var(--muted);margin:0 0 8px}
+.ask input{flex:1;min-width:200px;font-size:16px;padding:12px 14px;border:2px solid var(--line);border-radius:12px}
+.answer{margin-top:12px;border-left:5px solid var(--c,var(--navy));padding:4px 14px}
+.answer p{margin:0 0 8px}
+
+/* Full Story */
+.report{background:#fff;border:2px solid var(--line);border-radius:18px;padding:22px;margin-top:20px}
+.report h2{font-family:Fraunces,Georgia,serif;color:var(--navy);margin:0 0 6px;font-size:30px}
+.report h3{font-family:Fraunces,Georgia,serif;font-size:21px;margin:22px 0 8px;padding-bottom:6px;border-bottom:3px solid var(--c,var(--line));color:var(--navy)}
+.report p{margin:0 0 10px}
+.report p b{color:var(--navy)}
+.rera{border:2px solid var(--line);border-top:6px solid var(--c);border-radius:16px;padding:16px 18px;margin-top:18px}
+.rera h3{margin-top:0;border:0;color:var(--c)}
+.mile{list-style:none;padding:0;margin:8px 0}
+.mile li{display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.mile li b{flex:none;min-width:84px;color:var(--c)}
+.people{background:var(--soft);border-radius:10px;padding:8px 12px;margin-top:10px}
+.people ul{margin:4px 0 0;padding-left:20px}
+.daily{background:#fff7dc;border-left:5px solid var(--gold);border-radius:10px;padding:8px 12px;margin-top:10px}
+.keys{margin-top:12px;background:#fffdf8;border:2px solid var(--line);border-radius:14px;padding:12px 16px}
+.keys h4{margin:0 0 8px;color:var(--navy);font-size:15px}
+.keys dl{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 20px;margin:0}
+.keys dl div{font-size:14.5px}
+.keys dt{display:inline;font-weight:800;color:var(--navy)}
+.keys dd{display:inline;margin:0}
+@media (max-width:600px){.keys dl{grid-template-columns:1fr}}
+.myth{border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#f6f1ea}
+.myth div{margin:2px 0}
+.ai-box{background:#f4ead9;border-radius:14px;padding:14px;margin-top:20px}
+.ai-box a{font-weight:700;color:var(--e);margin-right:12px}
+
+/* sticky voice controls */
+.controls{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--navy);color:#fff;padding:10px 12px;box-shadow:0 -6px 20px rgba(0,0,0,.2)}
+.controls .in{max-width:1100px;margin:0 auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+.controls button,.controls select{border:0;border-radius:999px;padding:9px 14px;font-weight:700;font-size:14px;background:#4a3a2c;color:#fff}
+.controls button.on{background:#ffd166;color:var(--navy)}
+.controls button:disabled{opacity:.5}
+.controls .now{font-size:13px;color:#eadfce;margin-right:6px;min-width:170px;text-align:center}
+@media (max-width:600px){.controls button,.controls select{padding:8px 10px;font-size:13px}.controls .now{width:100%;min-width:0}}
+body.vbar #lwTries{bottom:120px!important}
+@media (min-width:900px){body.vbar #lwTries{bottom:70px!important}}
+html.embedded,html.embedded body{overflow:hidden}
+html.embedded body{padding-bottom:24px}
+html.embedded .controls{position:static;border-radius:16px;margin:-4px 0 16px;box-shadow:none}
+html.embedded body.vbar #lwTries{bottom:12px!important}
+.err{background:#fde8ea;color:#8a1c2b;border-radius:12px;padding:12px 14px;margin:12px 0}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:20px 16px}
+</style>
+</head>
+<body>
+
+<div class="banner" id="banner"></div>
+
+<header class="top">
+  <div class="wrap head">
+    <span class="kicker">LEARN...WOW!</span>
+    <h1>Show Me the History</h1>
+    <p class="sub">Where everyday things came from, how they spread and why they matter today. Pick a topic and let the experts tell the story. Wow...who knew?</p>
+    <div class="ribbon" id="ribbon"></div>
+    <div class="lvlbar hidden" id="lvlBar">
+      <span>Level:</span>
+      <div class="toggle"><button type="button" id="lvTeen">Ages 10–17</button><button type="button" id="lvAdult">Adults</button></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- START: pick a level -->
+  <section id="start">
+    <h2 class="sec-title" style="text-align:center">Who's learning today?</h2>
+    <p class="intro" style="text-align:center">Pick a level. You can switch anytime.</p>
+    <div class="who">
+      <button class="whoc" type="button" data-level="teen"><div class="big">🎒</div><b>Ages 10–17</b><span>The stories behind the things you use every day, told so they connect to what you learn in history class.</span></button>
+      <button class="whoc" type="button" data-level="adult"><div class="big">☕</div><b>Adults</b><span>The real names, dates and turning points, and why each one changed everyday life.</span></button>
+    </div>
+  </section>
+
+  <!-- CATEGORIES -->
+  <section id="catsSec" class="hidden">
+    <h2 class="sec-title">Pick a category</h2>
+    <p class="intro">Each one opens 6 topics to start with, and you can always ask for 6 more.</p>
+    <div class="cats" id="cats"></div>
+    <div class="own">
+      <label for="ownIn">Or type any topic</label>
+      <p class="ex">For example: the microwave, getting the news, the Super Bowl, cable TV, the Supreme Court</p>
+      <div class="row"><input id="ownIn" type="text" maxlength="120" autocomplete="off"><button class="btn gold" id="ownGo" type="button">Show Me the History</button></div>
+    </div>
+  </section>
+
+  <!-- TOPICS IN A CATEGORY -->
+  <section id="picksSec" class="hidden">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <h2 class="sec-title" id="picksTitle"></h2>
+      <button class="btn ghost" id="backCats" type="button">← All categories</button>
+    </div>
+    <p class="intro">Tap a topic to see its story in four eras. Want different ones? Ask for 6 more.</p>
+    <div class="picks" id="picks"></div>
+    <div class="row" style="margin-top:16px;justify-content:center"><button class="btn" id="morePicks" type="button">🔄 Show 6 More</button></div>
+  </section>
+
+  <!-- LOADING -->
+  <section id="loadSec" class="hidden">
+    <div class="loading"><div class="spin"></div><p id="loadMsg"></p><button class="btn ghost" id="loadCancel" type="button">Cancel</button></div>
+  </section>
+
+  <!-- THE STORY -->
+  <section id="storySec" class="hidden">
+    <div class="lhead">
+      <h2 id="sTitle"></h2>
+      <button class="btn ghost" id="anotherTopic" type="button">🔀 Try Another Topic</button>
+    </div>
+    <div class="host" id="host"><div class="mic">🎙️</div><div><b>MR. PAUL</b><p id="hostText"></p></div></div>
+    <div class="timeline" id="timeline"></div>
+    <div id="endArea"></div>
+  </section>
+
+</main>
+
+<footer>Show Me the History · Learn...Wow! from NuSpark Publishing · AI-assisted history checked against real sources. Photos come from public archives. Always double-check anything important.</footer>
+
+<div class="controls hidden" id="controls">
+  <div class="in">
+    <span class="now" id="nowSay">Voices ready</span>
+    <button type="button" id="cPlay">▶ Play</button>
+    <button type="button" id="cPause">⏸ Pause</button>
+    <button type="button" id="cStop">⏹ Stop</button>
+    <button type="button" id="cRestart">↺ Restart</button>
+    <button type="button" id="cMute">🔊 Sound On</button>
+    <select id="cSpeed" aria-label="Voice speed"><option value="0.85">Slower</option><option value="1" selected>Normal</option><option value="1.2">Faster</option></select>
+    <button type="button" id="cClose">✕ Close</button>
+    <button type="button" id="cHome">⌂ Back to Start</button>
+  </div>
+</div>
+<script>
+(function () {
+"use strict";
+const $ = s => document.querySelector(s);
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in (attrs || {})) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === "text") e.textContent = v;
+    else if (k === "html") e.innerHTML = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+}
+/* ---------- living inside the website (Divi iframe) ---------- */
+const EMBED = window.parent !== window;
+if (EMBED) document.documentElement.classList.add("embedded");
+function scrollToY(y) {
+  if (EMBED) { try { window.parent.postMessage({ lwToolScrollY: Math.max(0, Math.round(y)) }, "*"); } catch (e) {} }
+  else window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+}
+const scrollToEl = e => { if (e) scrollToY(e.getBoundingClientRect().top + window.scrollY - 10); };
+if (EMBED) {   // tell the page how tall the tool is, so the frame always fits
+  let lastH = 0;
+  const report = () => { const b = document.body, cs = getComputedStyle(b); const h = Math.ceil(b.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom)) + 4; if (h > 200 && Math.abs(h - lastH) > 4) { lastH = h; try { window.parent.postMessage({ lwToolHeight: h }, "*"); } catch (e) {} } };
+  try { new ResizeObserver(report).observe(document.body); } catch (e) { setInterval(report, 800); }
+  window.addEventListener("load", report);
+}
+const esc = t => String(t || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const plain = t => String(t || "").replace(/\[\[|\]\]/g, "");
+// [[key word]] markers from the server become bold words
+const rich = (tag, text, attrs) => el(tag, Object.assign({ html: esc(text).replace(/\[\[([^\]]{1,40})\]\]/g, "<b>$1</b>") }, attrs || {}));
+
+/* ---------- the four eras and their experts ---------- */
+const ERA = {
+  origins: { name: "Origins",       expert: "The Origins Expert",       say: "The Origins Expert",          icon: "🏺", c: "var(--o)", c2: "#5a3818", soft: "var(--o-soft)" },
+  early:   { name: "Early History", expert: "The Early History Expert", say: "The Early History Expert",    icon: "📜", c: "var(--e)", c2: "#12305a", soft: "var(--e-soft)" },
+  later:   { name: "Later History", expert: "The Later History Expert", say: "The Later History Expert",    icon: "🏭", c: "var(--l)", c2: "#1a4d30", soft: "var(--l-soft)" },
+  today:   { name: "Today+",        expert: "The Today+ Expert",        say: "The Today and Beyond Expert", icon: "🚀", c: "var(--t)", c2: "#9a4c0c", soft: "var(--t-soft)" }
+};
+const ORDER = ["origins", "early", "later", "today"];
+
+/* ---------- 10 categories, 6 starter topics each (w = Wikipedia article for the photo) ---------- */
+const CATS = [
+  { id: "home", name: "In the Home", icon: "🏠", photo: "Refrigerator", topics: [
+    { t: "The Shower", w: "Shower", e: "🚿" }, { t: "The Refrigerator", w: "Refrigerator", e: "🧊" }, { t: "The Vacuum Cleaner", w: "Vacuum cleaner", e: "🧹" },
+    { t: "The Light Bulb", w: "Incandescent light bulb", e: "💡" }, { t: "The Toilet", w: "Flush toilet", e: "🚽" }, { t: "Air Conditioning", w: "Air conditioning", e: "❄️" }] },
+  { id: "food", name: "Food and Kitchen", icon: "🍳", photo: "Microwave oven", topics: [
+    { t: "The Microwave", w: "Microwave oven", e: "🍿" }, { t: "The Toaster", w: "Toaster", e: "🍞" }, { t: "Canned Food", w: "Canning", e: "🥫" },
+    { t: "Frozen Dinners", w: "TV dinner", e: "🍱" }, { t: "Pizza Delivery", w: "Pizza delivery", e: "🍕" }, { t: "The Dishwasher", w: "Dishwasher", e: "🍽️" }] },
+  { id: "travel", name: "Getting Around", icon: "🚗", photo: "Ford Model T", topics: [
+    { t: "The Car", w: "Ford Model T", e: "🚗" }, { t: "The Bicycle", w: "Safety bicycle", e: "🚲" }, { t: "The Airplane", w: "Wright Flyer", e: "✈️" },
+    { t: "Traffic Lights", w: "Traffic light", e: "🚦" }, { t: "The Subway", w: "New York City Subway", e: "🚇" }, { t: "GPS", w: "Global Positioning System", e: "🛰️" }] },
+  { id: "health", name: "Health and Safety", icon: "🩺", photo: "First aid kit", topics: [
+    { t: "The First Aid Kit", w: "First aid kit", e: "🩹" }, { t: "Vaccines", w: "Vaccine", e: "💉" }, { t: "The Ambulance", w: "Ambulance", e: "🚑" },
+    { t: "The Smoke Detector", w: "Smoke detector", e: "🚨" }, { t: "Eyeglasses", w: "Glasses", e: "👓" }, { t: "The Hospital", w: "Hospital", e: "🏥" }] },
+  { id: "media", name: "Media and Entertainment", icon: "🎬", photo: "Television set", topics: [
+    { t: "Cable TV", w: "Cable television", e: "📺" }, { t: "Music Streaming", w: "Music streaming service", e: "🎧" }, { t: "The Movie Theater", w: "Movie theater", e: "🎬" },
+    { t: "Radio", w: "Radio receiver", e: "📻" }, { t: "Video Games", w: "Video game", e: "🎮" }, { t: "The Cell Phone", w: "Mobile phone", e: "📱" }] },
+  { id: "sports", name: "Sports and Big Events", icon: "🏆", photo: "Olympic Games", topics: [
+    { t: "The Super Bowl", w: "Super Bowl", e: "🏈" }, { t: "The Olympics", w: "Olympic Games", e: "🏅" }, { t: "The World Series", w: "World Series", e: "⚾" },
+    { t: "The Thanksgiving Parade", w: "Macy's Thanksgiving Day Parade", e: "🎈" }, { t: "New Year's Eve", w: "Times Square Ball", e: "🎆" }, { t: "The Kentucky Derby", w: "Kentucky Derby", e: "🐎" }] },
+  { id: "gov", name: "Government and Laws", icon: "🏛️", photo: "United States Capitol", topics: [
+    { t: "The Supreme Court", w: "Supreme Court of the United States", e: "⚖️" }, { t: "The Constitution", w: "Constitution of the United States", e: "📜" }, { t: "Voting", w: "Voting", e: "🗳️" },
+    { t: "Social Security", w: "Social Security (United States)", e: "🪪" }, { t: "Seat Belt Laws", w: "Seat belt", e: "🔒" }, { t: "The Post Office", w: "United States Postal Service", e: "📬" }] },
+  { id: "money", name: "Money and Business", icon: "💵", photo: "Automated teller machine", topics: [
+    { t: "The Credit Card", w: "Credit card", e: "💳" }, { t: "The ATM", w: "Automated teller machine", e: "🏧" }, { t: "The Shopping Mall", w: "Shopping mall", e: "🛍️" },
+    { t: "The Stock Market", w: "New York Stock Exchange", e: "📈" }, { t: "Coupons", w: "Coupon", e: "✂️" }, { t: "The Paycheck", w: "Paycheck", e: "💵" }] },
+  { id: "tech", name: "Science and Technology", icon: "🔬", photo: "Personal computer", topics: [
+    { t: "The Internet", w: "Internet", e: "🌐" }, { t: "The Computer", w: "Personal computer", e: "💻" }, { t: "The Camera", w: "Camera", e: "📷" },
+    { t: "Electricity at Home", w: "Electrification", e: "⚡" }, { t: "Satellites", w: "Sputnik 1", e: "🛰️" }, { t: "The Calculator", w: "Calculator", e: "🧮" }] },
+  { id: "school", name: "School and Work", icon: "🎒", photo: "School bus", topics: [
+    { t: "The School Bus", w: "School bus", e: "🚌" }, { t: "The Pencil", w: "Pencil", e: "✏️" }, { t: "The Office", w: "Office", e: "🏢" },
+    { t: "The Weekend", w: "Workweek and weekend", e: "📅" }, { t: "The Lunchbox", w: "Lunchbox", e: "🥪" }, { t: "The Résumé", w: "Résumé", e: "📄" }] }
+];
+
+const state = { level: null, cat: null, seen: {}, story: null, ctl: null, fromOwn: false, report: null, listening: false, vNext: 0 };
+
+/* ---------- category and topic photos: freely licensed, from Wikipedia ---------- */
+const photoCache = new Map();
+function wikiPhoto(title) {
+  const k = "w|" + title;
+  if (!photoCache.has(k)) photoCache.set(k, (async () => {
+    try {
+      const j = await (await fetch("https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=500&titles=" + encodeURIComponent(title))).json();
+      const p = Object.values((j.query && j.query.pages) || {})[0];
+      return p && p.thumbnail ? { url: p.thumbnail.source } : null;
+    } catch (e) { return null; }
+  })());
+  return photoCache.get(k);
+}
+function putPhoto(box, p, alt) {
+  if (!p) return false;
+  const img = el("img", { src: p.url, alt: alt || "", loading: "lazy" });
+  img.onerror = () => img.remove();
+  box.prepend(img);
+  return true;
+}
+
+/* ---------- talking to the server ---------- */
+async function api(body, signal) {
+  const r = await fetch("/api/history", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.assign({ level: state.level }, body)), signal });
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 402) throw new Error("gate");
+  if (!r.ok) throw new Error(j.message || j.error || "Something went wrong. Please try again.");
+  return j;
+}
+
+/* ---------- screens ---------- */
+const SECTIONS = ["#start", "#catsSec", "#picksSec", "#loadSec", "#storySec"];
+function show(id) {
+  SECTIONS.forEach(s => $(s).classList.toggle("hidden", s !== id));
+  $("#controls").classList.toggle("hidden", id !== "#storySec");
+  document.body.classList.toggle("vbar", id === "#storySec");
+  scrollToY($("header.top").offsetTop + $("header.top").offsetHeight - 10);
+}
+function setLevel(lv) {
+  state.level = lv;
+  $("#lvTeen").classList.toggle("on", lv === "teen");
+  $("#lvAdult").classList.toggle("on", lv === "adult");
+  $("#lvlBar").classList.remove("hidden");
+}
+function renderBanner() {
+  const b = $("#banner");
+  CATS.forEach(c => {
+    const t = el("button", { class: "bn", type: "button", "aria-label": c.name }, el("span", { class: "bi", text: c.icon }), el("span", { class: "bl", text: c.name }));
+    t.onclick = () => { if (!state.level) setLevel("adult"); openCat(c.id); };
+    b.append(t);
+    wikiPhoto(c.photo).then(p => { if (putPhoto(t, p, c.name)) t.querySelector(".bi").remove(); });
+  });
+}
+function renderRibbon() {
+  const r = $("#ribbon");
+  ORDER.forEach(k => r.append(el("span", { class: "rb", style: "--c:" + ERA[k].c }, ERA[k].icon + " " + ERA[k].name)));
+}
+function renderCats() {
+  const g = $("#cats");
+  CATS.forEach(c => {
+    const t = el("button", { class: "cat", type: "button" }, el("span", { class: "ci", text: c.icon }), el("span", { class: "cn", text: c.name }));
+    t.onclick = () => openCat(c.id);
+    g.append(t);
+    wikiPhoto(c.photo).then(p => putPhoto(t, p, ""));
+  });
+}
+
+/* ---------- topics in a category: 6 starters, then 6 more at a time ---------- */
+function topicCard(tp) {
+  const ph = el("div", { class: "ph", text: tp.e || "📜" });
+  const card = el("button", { class: "pick", type: "button" }, ph,
+    el("div", { class: "pb" }, el("b", { text: tp.t }), el("p", { text: tp.hook || "Tap to see its story, from the first spark to today." })));
+  card.onclick = () => openTopic(tp.t);
+  if (tp.w) wikiPhoto(tp.w).then(p => { if (p) { ph.textContent = ""; putPhoto(ph, p, tp.t); } });
+  return card;
+}
+function openCat(id) {
+  stopVoice(true);
+  state.cat = id;
+  const c = CATS.find(x => x.id === id);
+  $("#picksTitle").textContent = c.icon + " " + c.name;
+  const box = $("#picks"); box.innerHTML = "";
+  const seen = state.seen[id] || (state.seen[id] = c.topics.map(t => t.t));
+  c.topics.forEach(tp => box.append(topicCard(tp)));
+  show("#picksSec");
+}
+async function morePicks() {
+  const box = $("#picks");
+  box.innerHTML = "";
+  for (let i = 0; i < 6; i++) box.append(el("div", { class: "skel" }));
+  $("#morePicks").disabled = true;
+  const seen = state.seen[state.cat];
+  try {
+    const j = await api({ mode: "ideas", category: state.cat, exclude: seen });
+    box.innerHTML = "";
+    const list = j.topics || [];
+    if (!list.length) throw new Error("No ideas came back. Please try again.");
+    list.forEach(t => { seen.push(t.title); box.append(topicCard({ t: t.title, w: t.wiki, e: t.emoji, hook: t.hook })); });
+  } catch (e) {
+    box.innerHTML = "";
+    if (e.message !== "gate") box.append(el("div", { class: "err", text: e.message }));
+  }
+  $("#morePicks").disabled = false;
+  scrollToEl($("#picksSec"));
+}
+
+/* ---------- one topic: Mr. Paul's intro, then the four eras ---------- */
+const LOAD_LINES = [
+  "Mr. Paul is gathering the history experts...",
+  "The Origins Expert is digging for the very first spark...",
+  "The Early History Expert is dusting off old records...",
+  "The Later History Expert is finding the turning points...",
+  "The Today+ Expert is checking where it stands now...",
+  "Checking the facts against real sources...",
+  "Separating legends from facts..."
+];
+let loadTimer = null;
+async function openTopic(topic, fromOwn) {
+  stopVoice(true);
+  if (state.ctl) state.ctl.abort();
+  state.ctl = new AbortController();
+  state.fromOwn = !!fromOwn;
+  show("#loadSec");
+  let i = 0; $("#loadMsg").textContent = LOAD_LINES[0];
+  clearInterval(loadTimer);
+  loadTimer = setInterval(() => { i = (i + 1) % LOAD_LINES.length; $("#loadMsg").textContent = LOAD_LINES[i]; }, 3200);
+  try {
+    const j = await api({ mode: "outline", topic }, state.ctl.signal);
+    clearInterval(loadTimer);
+    if (!j.ok) return showNotFit(j);
+    j.asked = topic; j.sources = [];
+    j.eraData = ORDER.map(() => ({ status: "wait" }));
+    j.photos = ORDER.map(() => null);
+    j.dug = {};
+    state.story = j; state.report = null;
+    renderStory();
+    show("#storySec");
+    startListening();
+    loadEras(j);
+    loadPhotos(j);
+  } catch (e) {
+    clearInterval(loadTimer);
+    if (e.name === "AbortError") return;
+    show(state.fromOwn || !state.cat ? "#catsSec" : "#picksSec");
+    if (e.message !== "gate") {
+      const where = state.fromOwn || !state.cat ? $("#catsSec .own") : $("#picks");
+      where.prepend(el("div", { class: "err", text: e.message }));
+    }
+  }
+}
+function showNotFit(j) {
+  show("#catsSec");
+  const box = el("div", { class: "err" }, el("div", { text: "Mr. Paul: " + j.message }));
+  if (j.suggestions && j.suggestions.length) {
+    box.append(el("div", { style: "margin-top:8px", text: "Try one of these instead:" }),
+      el("div", { class: "row", style: "margin-top:6px" }, j.suggestions.map(s => el("button", { class: "btn ghost", type: "button", text: s, onclick: () => openTopic(s, true) }))));
+  }
+  $("#catsSec .own").prepend(box);
+}
+// runs async jobs a couple at a time (keeps under the account's per-minute writing limit)
+async function runPool(jobs, n) {
+  let k = 0;
+  const worker = async () => { while (k < jobs.length) { const job = jobs[k++]; try { await job(); } catch (e) {} } };
+  await Promise.all(Array.from({ length: Math.min(n, jobs.length) }, worker));
+}
+const base = s => ({ topic: s.title, eras: s.eras, refs: s.refs });
+async function loadEra(s, i) {
+  const d = s.eraData[i];
+  d.status = "loading"; renderEra(i);
+  try {
+    const j = await api(Object.assign({ mode: "era", index: i }, base(s)));
+    if (state.story !== s) return;
+    Object.assign(d, j, { status: "ready" });
+    (j.sources || []).forEach(x => { if (!s.sources.some(y => y.url === x.url)) s.sources.push(x); });
+  } catch (e) {
+    if (state.story !== s) return;
+    d.status = e.message === "gate" ? "wait" : "fail";
+  }
+  renderEra(i);
+  if (s.eraData.every(x => x.status === "ready" || x.status === "fail")) renderEnd();
+  feedVoice();
+}
+function loadEras(s) { runPool(ORDER.map((k, i) => () => loadEra(s, i)), 2); }
+async function loadPhoto(s, i) {
+  const e = s.eras[i] || {};
+  try {
+    const p = await api({ mode: "photo", topic: s.title, index: i, years: e.years, query: e.photo || (s.title + " " + (e.years || "")) });
+    if (state.story !== s || !p || p.none || !p.url) return;
+    s.photos[i] = p; renderEra(i);
+  } catch (e2) {}
+}
+function loadPhotos(s) { runPool(ORDER.map((k, i) => () => loadPhoto(s, i)), 2); }
+
+function renderStory() {
+  const s = state.story;
+  $("#sTitle").textContent = (s.emoji ? s.emoji + " " : "") + s.title;
+  $("#hostText").textContent = s.intro;
+  const tl = $("#timeline"); tl.innerHTML = ""; tl.classList.remove("live");
+  ORDER.forEach((k, i) => tl.append(el("div", { class: "era", id: "era-" + k, style: "--c:" + ERA[k].c + ";--c2:" + ERA[k].c2 + ";--soft:" + ERA[k].soft })));
+  ORDER.forEach((k, i) => renderEra(i));
+  renderEnd();
+}
+function renderEra(i) {
+  const s = state.story, k = ORDER[i], E = ERA[k], d = s.eraData[i], plan = s.eras[i] || {};
+  const box = document.getElementById("era-" + k); if (!box) return;
+  const talking = box.classList.contains("talk");
+  box.className = "era" + (d.status === "ready" ? "" : " wait") + (talking ? " talk" : "");
+  box.innerHTML = "";
+  box.append(el("div", { class: "eh" }, el("span", { class: "ic", text: E.icon }),
+    el("div", {}, el("div", { class: "en", text: E.name }), plan.years ? el("div", { class: "ey", text: plan.years }) : null),
+    el("span", { class: "ex", text: E.expert })));
+  if (d.status !== "ready") {
+    box.append(d.status === "fail"
+      ? el("div", {}, el("p", { class: "tx", text: "This part of the story didn't come through." }), el("button", { class: "retry", type: "button", text: "↻ Try again", onclick: () => loadEra(s, i) }))
+      : el("p", { class: "tx" }, el("span", { class: "mini" }), E.expert + " is writing this part of the story..."));
+    return;
+  }
+  box.append(rich("p", d.text, { class: "tx" }));
+  // Key thing to remember: always shown
+  if (d.keything) box.append(el("div", { class: "keything" }, el("span", { class: "kt", text: "🔑" }), el("div", {}, el("small", { text: "KEY THING TO REMEMBER" }), el("span", { text: d.keything }))));
+  if (d.legend) {
+    const lab = { fact: "✅ Fact", legend: "📖 Legend", disputed: "🤔 Disputed" }[d.legend.verdict];
+    box.append(el("div", { class: "legend" }, el("span", { class: "lt " + d.legend.verdict, text: "Legend or Fact? " + lab }), el("span", { text: "“" + d.legend.claim + "” " }), d.legend.note ? el("span", { style: "color:var(--muted)", text: d.legend.note }) : null));
+  }
+  // a real archive photo, only when a truly relevant one was found
+  const p = s.photos[i];
+  if (p) {
+    const img = el("img", { src: p.url, alt: p.caption || s.title, loading: "lazy" });
+    const fig = el("div", { class: "ephoto" }, img, el("div", { class: "cap" }, "📷 " + (p.caption || ""), " · " + p.credit + " · ", el("a", { href: p.page, target: "_blank", rel: "noopener", text: p.from })));
+    img.onerror = () => fig.remove();
+    box.append(fig);
+  }
+  if (d.keywords && d.keywords.length) box.append(el("div", { class: "ekeys" }, el("b", { text: "🔑 Key words: " }), d.keywords.map((kw, n) => [n ? " · " : "", el("b", { text: kw.term }), ": " + kw.def])));
+}
+function eraSummary(i) { const d = state.story.eraData[i]; return ERA[ORDER[i]].name + ": " + (d.status === "ready" ? plain(d.text) + " Key thing to remember: " + d.keything : (state.story.eras[i] || {}).focus || ""); }
+function summary() { return state.story.eras.map((e, i) => eraSummary(i)).join("\n"); }
+
+/* ---------- after the four eras: Key Takeaway, Then vs. Now, Dig Deeper, Full Story, Ask ---------- */
+function renderEnd() {
+  const s = state.story, box = $("#endArea");
+  box.innerHTML = "";
+  if (s.takeaway) box.append(el("div", { class: "takeaway", id: "takeBox" },
+    el("h3", { text: "⭐ Key Takeaway" }), el("p", { text: s.takeaway }),
+    s.thenNow ? el("div", { class: "thennow" }, el("div", { class: "tn then" }, el("small", { text: "THEN" }), s.thenNow.then), el("div", { class: "tn now" }, el("small", { text: "NOW" }), s.thenNow.now)) : null));
+
+  if (s.parts && s.parts.length) {
+    const out = el("div", { class: "digout", id: "digOut" });
+    box.append(el("div", { class: "dig" },
+      el("h3", { text: "⛏️ Dig Deeper" }),
+      el("p", { class: "ex", text: "Every big story has smaller stories inside. Tap a part to see its own history. It appears at the bottom of this section." }),
+      el("div", { class: "parts" }, s.parts.map(p => el("button", { class: "part" + (s.dug[p.name] ? " done" : ""), type: "button", onclick: ev => digDeeper(p, ev.currentTarget) }, el("span", { class: "pe", text: p.emoji || "🔎" }), p.name))),
+      out));
+    Object.keys(s.dug).forEach(n => out.append(s.dug[n]));
+  }
+
+  box.append(el("div", { class: "full" },
+    el("button", { class: "btn gold", type: "button", text: "📖 The Full Story: Double-Length Report", onclick: fullStory }),
+    el("button", { class: "btn ghost", type: "button", text: "🔀 Try Another Topic", onclick: anotherTopic })));
+
+  const inp = el("input", { type: "text", maxlength: "300", id: "askIn", autocomplete: "off", "aria-label": "Your question" });
+  const out = el("div", { id: "askOut" });
+  const go = el("button", { class: "btn", type: "button", text: "Ask" });
+  const ask = async () => {
+    const q = inp.value.trim(); if (q.length < 3) return inp.focus();
+    go.disabled = true; out.innerHTML = ""; out.append(el("p", { style: "color:var(--muted)", text: "The experts are looking into it..." }));
+    try {
+      const j = await api(Object.assign({ mode: "ask", summary: summary(), question: q }, base(s)));
+      out.innerHTML = "";
+      if (j.clarify) out.append(el("div", { class: "answer" }, el("p", {}, el("b", { text: "Mr. Paul asks: " }), j.clarify), el("p", { style: "color:var(--muted);font-size:14px", text: "Type a bit more above and press Ask again." })));
+      else {
+        const E = ERA[j.era];
+        out.append(el("div", { class: "answer", style: E ? "--c:" + E.c : "" },
+          el("p", {}, el("b", { text: (E ? E.icon + " " + E.expert : "🎙️ Mr. Paul") + ": " })),
+          j.answer.map(p => el("p", { text: p })), srcList(j.sources)));
+        if (!muted) playQueue([{ voice: E ? j.era : "host", text: j.answer[0], who: E ? E.expert : "Mr. Paul", el: null }]);
+      }
+    } catch (e) { out.innerHTML = ""; if (e.message !== "gate") out.append(el("div", { class: "err", text: e.message })); }
+    go.disabled = false;
+  };
+  go.onclick = ask;
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") ask(); });
+  box.append(el("div", { class: "ask" },
+    el("h3", { text: "Ask the experts about this topic" }),
+    el("p", { class: "ex", text: "For example: Who made the first one? Why did it take so long to catch on? What will it look like in 20 years?" }),
+    el("div", { class: "row" }, inp, go), out));
+
+  if (s.sources && s.sources.length) box.append(el("div", { class: "sources" }, el("b", { text: "Sources checked for this topic" }), srcList(s.sources, true)));
+  box.append(el("div", { id: "reportBox" }));
+  if (state.report) renderReport(state.report);
+}
+function srcList(list, bare) {
+  if (!list || !list.length) return null;
+  const ol = el("ol", {}, list.map(x => el("li", {}, el("a", { href: x.url, target: "_blank", rel: "noopener", text: x.title || x.url }))));
+  return bare ? ol : el("div", { class: "sources" }, el("b", { text: "Sources" }), ol);
+}
+
+/* ---------- Dig Deeper: each part's own four-era history, added at the bottom ---------- */
+async function digDeeper(p, btn) {
+  const s = state.story;
+  if (s.dug[p.name]) { scrollToEl(s.dug[p.name]); return; }
+  const block = el("div", { class: "dpart" }, el("h4", { text: (p.emoji ? p.emoji + " " : "") + "Dig Deeper: " + p.name }), el("p", {}, el("span", { class: "mini" }), "The experts are digging into " + p.name + "..."));
+  s.dug[p.name] = block;
+  if (btn) btn.classList.add("done");
+  $("#digOut").append(block);
+  scrollToEl(block);
+  try {
+    const j = await api(Object.assign({ mode: "part", part: p.name }, base(s)));
+    if (state.story !== s) return;
+    block.innerHTML = "";
+    block.append(el("h4", { text: (p.emoji ? p.emoji + " " : "") + "Dig Deeper: " + j.title }));
+    ORDER.forEach(k => {
+      const x = j.eras[k], E = ERA[k];
+      if (!x || !x.text) return;
+      block.append(el("div", { class: "drow", style: "--c:" + E.c + ";--soft:" + E.soft },
+        el("div", { class: "dl", text: E.icon + " " + E.name + (x.years ? " · " + x.years : "") }),
+        rich("p", x.text),
+        x.keything ? el("div", { class: "dk", text: "🔑 Key thing to remember: " + x.keything }) : null));
+    });
+    if (j.takeaway) block.append(el("p", { style: "margin:10px 0 0;font-weight:700" }, "⭐ Key Takeaway: " + j.takeaway));
+    if (j.keywords && j.keywords.length) block.append(el("div", { class: "ekeys" }, el("b", { text: "🔑 Key words: " }), j.keywords.map((kw, n) => [n ? " · " : "", el("b", { text: kw.term }), ": " + kw.def])));
+    const listen = el("button", { class: "retry", type: "button", text: "▶ Listen to this part" });
+    listen.onclick = () => { state.listening = false; playQueue(ORDER.filter(k => j.eras[k] && j.eras[k].text).map(k => ({ voice: k, text: plain(j.eras[k].text) + (j.eras[k].keything ? " Key thing to remember: " + j.eras[k].keything : ""), who: ERA[k].expert, el: null }))); };
+    block.append(listen, srcList(j.sources) || "");
+  } catch (e) {
+    if (state.story !== s) return;
+    delete s.dug[p.name];
+    if (btn) btn.classList.remove("done");
+    block.innerHTML = "";
+    if (e.message !== "gate") block.append(el("div", { class: "err", text: e.message }));
+    else block.remove();
+  }
+}
+
+/* ---------- The Full Story (double length) ---------- */
+async function fullStory() {
+  const s = state.story, rb = $("#reportBox");
+  if (state.report) { scrollToEl(rb); return; }
+  const R = state.report = { overview: "", keyfacts: [], myths: [], think: [], sources: [], eras: ORDER.map(() => null), st: ORDER.map(() => "wait"), ex: "wait" };
+  renderReport(R); scrollToEl(rb);
+  const addSrc = list => (list || []).forEach(x => { if (!R.sources.some(y => y.url === x.url)) R.sources.push(x); });
+  const extras = async () => {
+    R.ex = "loading";
+    try { const j = await api(Object.assign({ mode: "rextras", summary: summary() }, base(s))); Object.assign(R, { overview: j.overview, keyfacts: j.keyfacts, myths: j.myths, think: j.think }); addSrc(j.sources); R.ex = "ready"; }
+    catch (e) { R.ex = "fail"; }
+    if (state.report === R) renderReport(R);
+  };
+  const part = i => async () => {
+    R.st[i] = "loading"; if (state.report === R) renderReport(R);
+    try { const j = await api(Object.assign({ mode: "rera", index: i, summary: eraSummary(i) }, base(s))); R.eras[i] = j; addSrc(j.sources); R.st[i] = "ready"; }
+    catch (e) { R.st[i] = "fail"; }
+    if (state.report === R) renderReport(R);
+  };
+  R.retry = i => (i === "ex" ? extras() : part(i)());
+  runPool([extras].concat(ORDER.map((k, i) => part(i))), 2);
+}
+function reportText(j) {
+  const s = state.story, lines = ["Show Me the History: " + s.title + " (Learn...Wow!)", "", plain(j.overview), ""];
+  j.eras.forEach((x, i) => {
+    if (!x) return;
+    const E = ERA[ORDER[i]], plan = s.eras[i] || {};
+    lines.push(E.name.toUpperCase() + (plan.years ? " (" + plan.years + ")" : ""));
+    x.story.forEach(p => lines.push(plain(p)));
+    if (x.milestones.length) { lines.push("Milestones:"); x.milestones.forEach(m => lines.push("- " + m.year + ": " + m.event)); }
+    if (x.people.length) { lines.push("People to know:"); x.people.forEach(p => lines.push("- " + p.name + ": " + p.role)); }
+    if (x.daily) lines.push("How it changed daily life: " + x.daily);
+    if (x.keywords.length) { lines.push("Key words:"); x.keywords.forEach(k => lines.push("- " + k.term + ": " + k.def)); }
+    lines.push("");
+  });
+  if (s.takeaway) { lines.push("Key Takeaway: " + s.takeaway); lines.push(""); }
+  if (j.keyfacts.length) { lines.push("Key facts"); j.keyfacts.forEach(f => lines.push("- " + f)); lines.push(""); }
+  if (j.myths.length) { lines.push("Myths vs. facts"); j.myths.forEach(m => lines.push("- Myth: " + m.myth + " Fact: " + m.fact)); lines.push(""); }
+  if (j.sources.length) { lines.push("Sources"); j.sources.forEach(x => lines.push("- " + x.title + " " + x.url)); }
+  return lines.join("\n");
+}
+const aiAsk = t => `I just read a history of ${t} from Show Me the History on Learn...Wow!, covering its Origins, Early History, Later History and Today+. Please:
+1. Fact-check it. Flag anything that's wrong, disputed or more legend than fact, and explain why.
+2. Add other perspectives. Did other countries, cultures or inventors play a part that's missing? Include any surprising stories it left out.
+3. Make images. Create a simple illustrated timeline of ${t} from its origins to today, plus one "then vs. now" picture comparing the earliest version with today's.
+4. Keep it simple. Use plain English, and define any terms the average person might not know.
+
+Here's the report:`;
+function renderReport(j) {
+  const s = state.story, rb = $("#reportBox"); rb.innerHTML = "";
+  const waitLine = (txt, retry) => retry
+    ? el("div", {}, el("p", { text: txt + " didn't come through." }), el("button", { class: "retry", type: "button", text: "↻ Try again", onclick: retry }))
+    : el("p", {}, el("span", { class: "mini" }), "Writing " + txt + "...");
+  const r = el("div", { class: "report" }, el("h2", { text: "The Full Story: " + s.title }));
+  if (j.overview) r.append(el("p", { style: "font-size:17px", text: j.overview }));
+  else if (j.ex) r.append(waitLine("the overview", j.ex === "fail" ? () => j.retry("ex") : null));
+  j.eras.forEach((x, i) => {
+    const k = ORDER[i], E = ERA[k], plan = s.eras[i] || {};
+    const head = el("h3", { text: E.icon + " " + E.name + (plan.years ? " · " + plan.years : "") });
+    const box = el("div", { class: "rera", style: "--c:" + E.c + ";--soft:" + E.soft }, head);
+    if (!x) { box.append(waitLine("this era", j.st && j.st[i] === "fail" ? () => j.retry(i) : null)); r.append(box); return; }
+    x.story.forEach(p => box.append(rich("p", p)));
+    if (x.milestones.length) box.append(el("b", { text: "🗓️ Milestones" }), el("ul", { class: "mile" }, x.milestones.map(m => el("li", {}, el("b", { text: m.year }), el("span", { text: m.event })))));
+    if (x.people.length) box.append(el("div", { class: "people" }, el("b", { text: "👤 People to know" }), el("ul", {}, x.people.map(p => el("li", {}, el("b", { text: p.name + ": " }), p.role)))));
+    if (x.daily) box.append(el("div", { class: "daily" }, el("b", { text: "🏡 How it changed daily life: " }), x.daily));
+    if (x.keywords.length) box.append(el("div", { class: "keys" }, el("h4", { text: "🔑 Key Words" }),
+      el("dl", {}, x.keywords.map(kw => el("div", {}, el("dt", { text: kw.term + ": " }), el("dd", { text: kw.def }))))));
+    r.append(box);
+  });
+  if (s.takeaway) r.append(el("h3", { text: "⭐ Key Takeaway" }), el("p", { style: "font-weight:700;font-size:17px", text: s.takeaway }));
+  if (j.keyfacts.length) r.append(el("h3", { text: "Key Facts" }), el("ul", {}, j.keyfacts.map(f => el("li", { text: f }))));
+  if (j.myths.length) r.append(el("h3", { text: "Myths vs. Facts" }), ...j.myths.map(m => el("div", { class: "myth" }, el("div", {}, el("b", { text: "📖 Myth: " }), m.myth), el("div", {}, el("b", { text: "✅ Fact: " }), m.fact))));
+  if (j.think.length) r.append(el("h3", { text: "Think About It" }), el("ul", {}, j.think.map(f => el("li", { text: f }))));
+  if (j.sources.length) r.append(srcList(j.sources));
+
+  const copyBtn = el("button", { class: "btn ghost", type: "button", text: "📋 Copy Report" });
+  copyBtn.onclick = () => copy(reportText(j), copyBtn, "✓ Copied");
+  const aiBtn = el("button", { class: "btn", type: "button", text: "🖼️ Copy for ChatGPT or Gemini" });
+  aiBtn.onclick = () => copy(aiAsk(s.title) + "\n\n" + reportText(j), aiBtn, "✓ Copied. Now paste it there");
+  r.append(el("div", { class: "ai-box" },
+    el("b", { text: "Take it further in another AI" }),
+    el("p", { style: "margin:4px 0 10px", text: "Copy this report into ChatGPT or Gemini. The copy button adds a ready-made request, so they'll fact-check it, add other perspectives, and draw an illustrated timeline plus a then-vs-now picture." }),
+    el("div", { class: "row" }, aiBtn, copyBtn),
+    el("div", { style: "margin-top:10px" },
+      el("a", { href: "https://chatgpt.com/", target: "_blank", rel: "noopener", text: "ChatGPT ↗" }),
+      el("a", { href: "https://gemini.google.com/", target: "_blank", rel: "noopener", text: "Gemini ↗" }),
+      el("a", { href: "https://claude.ai/", target: "_blank", rel: "noopener", text: "Claude ↗" }))));
+  rb.append(r);
+}
+function copy(text, btn, done) {
+  const old = btn.textContent;
+  const ok = () => { btn.textContent = done; setTimeout(() => { btn.textContent = old; }, 2500); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, () => fallback());
+  else fallback();
+  function fallback() { const t = el("textarea", {}); t.value = text; document.body.append(t); t.select(); try { document.execCommand("copy"); ok(); } catch (e) {} t.remove(); }
+}
+function anotherTopic() {
+  stopVoice(true);
+  if (state.cat && !state.fromOwn) show("#picksSec");
+  else show("#catsSec");
+}
+
+/* ---------- voices: Mr. Paul plus the four era experts ---------- */
+let queue = [], qi = 0, audio = null, token = 0, paused = false, muted = false, voiceOff = false, speed = 1, clipRate = 1;
+// Even out the five voices: each clip is measured once, then set to the same loudness and talking pace.
+let actx = null, outNode = null;
+function audioOut() {
+  if (actx) return actx;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    actx = new AC();
+    outNode = actx.createDynamicsCompressor();
+    outNode.threshold.value = -8; outNode.knee.value = 6; outNode.ratio.value = 8;
+    outNode.connect(actx.destination);
+  } catch (e) { actx = null; }
+  return actx;
+}
+async function measure(buf, text) {
+  const out = { gain: 1, rate: 1 };
+  try {
+    const ctx = audioOut(); if (!ctx) return out;
+    const ab = await new Promise((ok, no) => { const p = ctx.decodeAudioData(buf.slice(0), ok, no); if (p && p.then) p.then(ok, no); });
+    const d = ab.getChannelData(0); let sum = 0, cnt = 0;
+    for (let i = 0; i < d.length; i += 4) { const v = d[i]; if (v > 0.015 || v < -0.015) { sum += v * v; cnt++; } }
+    if (cnt) out.gain = Math.min(2.4, Math.max(0.45, 0.13 / Math.sqrt(sum / cnt)));
+    const words = String(text).split(/\s+/).filter(Boolean).length;
+    if (words > 6 && ab.duration > 2) out.rate = Math.min(1.12, Math.max(0.9, 2.75 / (words / ab.duration)));
+  } catch (e) {}
+  return out;
+}
+const clipCache = new Map();
+function getClip(item) {
+  if (voiceOff) return Promise.resolve(null);
+  const k = item.voice + "|" + item.text;
+  if (!clipCache.has(k)) clipCache.set(k, (async () => {
+    try {
+      const r = await fetch("/api/speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ voice: item.voice, text: item.text }) });
+      if (r.status === 501) { voiceOff = true; return null; }
+      if (!r.ok) { clipCache.delete(k); return null; }
+      const j = await r.json();
+      const bin = atob(j.audio), u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      const m = await measure(u8.buffer, item.text);
+      return { url: URL.createObjectURL(new Blob([u8], { type: "audio/mpeg" })), gain: m.gain, rate: m.rate };
+    } catch (e) { clipCache.delete(k); return null; }
+  })());
+  return clipCache.get(k);
+}
+function highlight(item) {
+  document.querySelectorAll(".era.talk,.host.talk,.takeaway.talk").forEach(e => e.classList.remove("talk"));
+  if (item && item.el) item.el.classList.add("talk");
+  const tl = document.getElementById("timeline");
+  if (tl) tl.classList.toggle("live", !!(item && item.el && item.el.classList.contains("era")));
+  $("#nowSay").textContent = item ? "🎙️ " + item.who + (paused ? " (paused)" : "") : (muted ? "Sound is off" : "Voices ready");
+}
+function playQueue(items) {
+  stopVoice();
+  if (muted || !items.length) return;
+  queue = items; qi = 0; paused = false;
+  next(++token);
+  updateBtns();
+}
+function enqueue(items) {   // add to what is already playing, or start fresh
+  if (muted || !items.length) return;
+  if (queue.length) { queue.push(...items); return; }
+  queue = items; qi = 0; paused = false;
+  next(++token);
+  updateBtns();
+}
+async function next(t) {
+  if (t !== token) return;
+  if (qi >= queue.length) { queue = []; highlight(null); updateBtns(); return; }
+  const item = queue[qi];
+  highlight(item);
+  if (!EMBED && item.el) { const r = item.el.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight - 90) item.el.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  const clip = await getClip(item);
+  if (queue[qi + 1]) getClip(queue[qi + 1]);   // get the next voice ready while this one talks
+  if (t !== token) return;
+  const done = () => { if (t !== token) return; qi++; next(t); };
+  if (clip) {
+    audio = new Audio(clip.url);
+    clipRate = clip.rate;
+    audio.preservesPitch = true; audio.playbackRate = speed * clipRate;
+    audio.onended = done; audio.onerror = done;
+    const ctx = audioOut();
+    if (ctx) { try { if (ctx.state === "suspended") ctx.resume(); const src = ctx.createMediaElementSource(audio), g = ctx.createGain(); g.gain.value = clip.gain; src.connect(g); g.connect(outNode); } catch (e) {} }
+    if (paused) return;
+    audio.play().catch(() => { paused = true; updateBtns(); highlight(item); });
+  } else if ("speechSynthesis" in window) {   // backup: the browser's own voices
+    const u = new SpeechSynthesisUtterance(item.text);
+    u.rate = speed; u.pitch = { host: 1, origins: 0.9, early: 1.15, later: 0.95, today: 1.25 }[item.voice] || 1;
+    u.onend = done; u.onerror = done;
+    audio = null;
+    speechSynthesis.speak(u);
+    if (paused) speechSynthesis.pause();
+  } else done();
+}
+function stopVoice(userStop) {
+  token++;
+  if (userStop) state.listening = false;
+  if (audio) { try { audio.pause(); } catch (e) {} audio = null; }
+  try { speechSynthesis.cancel(); } catch (e) {}
+  queue = []; paused = false;
+  highlight(null); updateBtns();
+}
+function pauseVoice() {
+  if (!queue.length) return;
+  paused = true;
+  if (audio) audio.pause(); else try { speechSynthesis.pause(); } catch (e) {}
+  highlight(queue[qi]); updateBtns();
+}
+function resumeVoice() {
+  if (!queue.length) return;
+  paused = false;
+  if (audio) audio.play().catch(() => {}); else try { speechSynthesis.resume(); } catch (e) {}
+  highlight(queue[qi]); updateBtns();
+}
+// The story plays in order: Mr. Paul, then each era as soon as it is written, then the Key Takeaway.
+function eraItem(i) {
+  const d = state.story.eraData[i], k = ORDER[i];
+  return { voice: k, text: ERA[k].say + ". " + plain(d.text) + (d.keything ? " Key thing to remember: " + d.keything : ""), who: ERA[k].expert, el: document.getElementById("era-" + k) };
+}
+function startListening() {
+  const s = state.story; if (!s) return;
+  state.listening = true; state.vNext = 0;
+  playQueue([{ voice: "host", text: s.intro, who: "Mr. Paul", el: $("#host") }]);
+  feedVoice();
+}
+function feedVoice() {
+  const s = state.story; if (!s || !state.listening || muted || state.vNext < 0) return;
+  const items = [];
+  while (state.vNext < ORDER.length) {
+    const d = s.eraData[state.vNext];
+    if (d.status === "ready") { items.push(eraItem(state.vNext)); state.vNext++; }
+    else if (d.status === "fail") state.vNext++;
+    else break;
+  }
+  if (state.vNext === ORDER.length) {
+    if (s.takeaway) items.push({ voice: "host", text: "Here's the key takeaway. " + s.takeaway + (s.wrap ? " " + s.wrap : ""), who: "Mr. Paul", el: document.getElementById("takeBox") });
+    state.vNext = -1;   // the whole story has been queued
+  }
+  enqueue(items);
+}
+function updateBtns() {
+  $("#cPause").textContent = paused ? "⏵ Continue" : "⏸ Pause";
+  $("#cPause").disabled = !queue.length;
+  $("#cMute").textContent = muted ? "🔇 Sound Off" : "🔊 Sound On";
+  $("#cMute").classList.toggle("on", muted);
+}
+
+/* ---------- wiring ---------- */
+document.querySelectorAll(".whoc").forEach(b => b.onclick = () => { setLevel(b.dataset.level); show("#catsSec"); });
+$("#lvTeen").onclick = () => switchLevel("teen");
+$("#lvAdult").onclick = () => switchLevel("adult");
+function switchLevel(lv) {
+  if (lv === state.level) return;
+  setLevel(lv);
+  if (!$("#storySec").classList.contains("hidden") && state.story) openTopic(state.story.asked, state.fromOwn);
+}
+$("#backCats").onclick = () => show("#catsSec");
+$("#morePicks").onclick = morePicks;
+$("#loadCancel").onclick = () => { if (state.ctl) state.ctl.abort(); clearInterval(loadTimer); show(state.fromOwn || !state.cat ? "#catsSec" : "#picksSec"); };
+const goOwn = () => { const v = $("#ownIn").value.trim(); if (v.length < 2) return $("#ownIn").focus(); document.querySelectorAll("#catsSec .err").forEach(e => e.remove()); openTopic(v, true); };
+$("#ownGo").onclick = goOwn;
+$("#ownIn").addEventListener("keydown", e => { if (e.key === "Enter") goOwn(); });
+$("#anotherTopic").onclick = anotherTopic;
+$("#cPlay").onclick = () => { if (paused) resumeVoice(); else { muted = false; startListening(); } };
+$("#cPause").onclick = () => paused ? resumeVoice() : pauseVoice();
+$("#cStop").onclick = () => stopVoice(true);
+$("#cRestart").onclick = () => { muted = false; startListening(); };
+$("#cMute").onclick = () => { muted = !muted; if (muted) stopVoice(true); updateBtns(); highlight(null); };
+$("#cSpeed").onchange = e => { speed = parseFloat(e.target.value) || 1; if (audio) audio.playbackRate = speed * clipRate; };
+$("#cClose").onclick = anotherTopic;
+$("#cHome").onclick = () => { stopVoice(true); if (state.ctl) state.ctl.abort(); show("#start"); };
+
+if (EMBED) $("#host").after($("#controls"));
+renderBanner(); renderRibbon(); renderCats(); updateBtns();
+})();
+</script>
+</body>
+</html>
