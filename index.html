@@ -455,35 +455,35 @@ const ORDER = ["origins", "early", "later", "today"];
 /* ---------- 10 categories, 6 starter topics each (w = Wikipedia article for the photo) ---------- */
 const CATS = [
   { id: "home", name: "In the Home", icon: "🏠", photo: "Refrigerator", topics: [
-    { t: "The Shower", w: "Shower", e: "🚿" }, { t: "The Refrigerator", w: "Refrigerator", e: "🧊" }, { t: "The Vacuum Cleaner", w: "Vacuum cleaner", e: "🧹" },
-    { t: "The Light Bulb", w: "Incandescent light bulb", e: "💡" }, { t: "The Toilet", w: "Flush toilet", e: "🚽" }, { t: "Air Conditioning", w: "Air conditioning", e: "❄️" }] },
+    { t: "The Shower", h: "How did people wash before running water?", w: "Shower", e: "🚿" }, { t: "The Refrigerator", h: "Before fridges, people bought ice by the block.", w: "Refrigerator", e: "🧊" }, { t: "The Vacuum Cleaner", h: "One of the first was pulled by horses.", w: "Vacuum cleaner", e: "🧹" },
+    { t: "The Light Bulb", h: "Did Edison really invent it? Not exactly.", w: "Incandescent light bulb", e: "💡" }, { t: "The Toilet", h: "Hint: Thomas Crapper didn't invent it.", w: "Flush toilet", e: "🚽" }, { t: "Air Conditioning", h: "It was built for a printing plant, not for comfort.", w: "Air conditioning", e: "❄️" }] },
   { id: "food", name: "Food and Kitchen", icon: "🍳", photo: "Microwave oven", topics: [
-    { t: "The Microwave", w: "Microwave oven", e: "🍿" }, { t: "The Toaster", w: "Toaster", e: "🍞" }, { t: "Canned Food", w: "Canning", e: "🥫" },
-    { t: "Frozen Dinners", w: "TV dinner", e: "🍱" }, { t: "Pizza Delivery", w: "Pizza delivery", e: "🍕" }, { t: "The Dishwasher", w: "Dishwasher", e: "🍽️" }] },
+    { t: "The Microwave", h: "It all started with a melted candy bar.", w: "Microwave oven", e: "🍿" }, { t: "The Toaster", h: "Toast once meant a fork and an open fire.", w: "Toaster", e: "🍞" }, { t: "Canned Food", h: "Cans came about 50 years before the can opener.", w: "Canning", e: "🥫" },
+    { t: "Frozen Dinners", h: "How did dinner end up in front of the TV?", w: "TV dinner", e: "🍱" }, { t: "Pizza Delivery", h: "From the streets of Naples to a knock at your door.", w: "Pizza delivery", e: "🍕" }, { t: "The Dishwasher", h: "A woman tired of chipped dishes built one.", w: "Dishwasher", e: "🍽️" }] },
   { id: "travel", name: "Getting Around", icon: "🚗", photo: "Ford Model T", topics: [
-    { t: "The Car", w: "Ford Model T", e: "🚗" }, { t: "The Bicycle", w: "Safety bicycle", e: "🚲" }, { t: "The Airplane", w: "Wright Flyer", e: "✈️" },
-    { t: "Traffic Lights", w: "Traffic light", e: "🚦" }, { t: "The Subway", w: "New York City Subway", e: "🚇" }, { t: "GPS", w: "Global Positioning System", e: "🛰️" }] },
+    { t: "The Car", h: "It started as a toy for the rich.", w: "Ford Model T", e: "🚗" }, { t: "The Bicycle", h: "The very first ones had no pedals.", w: "Safety bicycle", e: "🚲" }, { t: "The Airplane", h: "The first flight lasted just 12 seconds.", w: "Wright Flyer", e: "✈️" },
+    { t: "Traffic Lights", h: "Before lights, police waved traffic through.", w: "Traffic light", e: "🚦" }, { t: "The Subway", h: "America's first subway ran under Boston.", w: "New York City Subway", e: "🚇" }, { t: "GPS", h: "Built for the military, now in every pocket.", w: "Global Positioning System", e: "🛰️" }] },
   { id: "health", name: "Health and Safety", icon: "🩺", photo: "First aid kit", topics: [
-    { t: "The First Aid Kit", w: "First aid kit", e: "🩹" }, { t: "Vaccines", w: "Vaccine", e: "💉" }, { t: "The Ambulance", w: "Ambulance", e: "🚑" },
-    { t: "The Smoke Detector", w: "Smoke detector", e: "🚨" }, { t: "Eyeglasses", w: "Glasses", e: "👓" }, { t: "The Hospital", w: "Hospital", e: "🏥" }] },
-  { id: "media", name: "Media and Entertainment", icon: "🎬", photo: "Television set", topics: [
-    { t: "Cable TV", w: "Cable television", e: "📺" }, { t: "Music Streaming", w: "Music streaming service", e: "🎧" }, { t: "The Movie Theater", w: "Movie theater", e: "🎬" },
-    { t: "Radio", w: "Radio receiver", e: "📻" }, { t: "Video Games", w: "Video game", e: "🎮" }, { t: "The Cell Phone", w: "Mobile phone", e: "📱" }] },
+    { t: "The First Aid Kit", h: "It began with injured railroad workers.", w: "First aid kit", e: "🩹" }, { t: "Vaccines", h: "It started with milkmaids and cowpox.", w: "Vaccine", e: "💉" }, { t: "The Ambulance", h: "The first ones were pulled by horses.", w: "Ambulance", e: "🚑" },
+    { t: "The Smoke Detector", h: "How a small beeping box saved countless lives.", w: "Smoke detector", e: "🚨" }, { t: "Eyeglasses", h: "Glasses are over 700 years old.", w: "Glasses", e: "👓" }, { t: "The Hospital", h: "From houses of charity to modern medicine.", w: "Hospital", e: "🏥" }] },
+  { id: "media", name: "Media and Entertainment", icon: "🎬", photo: "Movie projector", topics: [
+    { t: "Cable TV", h: "It began with antennas on mountaintops.", w: "Cable television", e: "📺" }, { t: "Music Streaming", h: "From player pianos to playlists.", w: "Music streaming service", e: "🎧" }, { t: "The Movie Theater", h: "Early theaters charged just a nickel.", w: "Movie theater", e: "🎬" },
+    { t: "Radio", h: "Families once gathered around it like a TV.", w: "Radio receiver", e: "📻" }, { t: "Video Games", h: "It started with a simple game of electronic tennis.", w: "Video game", e: "🎮" }, { t: "The Cell Phone", h: "The first call was made on a New York street.", w: "Mobile phone", e: "📱" }] },
   { id: "sports", name: "Sports and Big Events", icon: "🏆", photo: "Olympic Games", topics: [
-    { t: "The Super Bowl", w: "Super Bowl", e: "🏈" }, { t: "The Olympics", w: "Olympic Games", e: "🏅" }, { t: "The World Series", w: "World Series", e: "⚾" },
-    { t: "The Thanksgiving Parade", w: "Macy's Thanksgiving Day Parade", e: "🎈" }, { t: "New Year's Eve", w: "Times Square Ball", e: "🎆" }, { t: "The Kentucky Derby", w: "Kentucky Derby", e: "🐎" }] },
+    { t: "The Super Bowl", h: "The first one had thousands of empty seats.", w: "Super Bowl", e: "🏈" }, { t: "The Olympics", h: "From ancient Greece to the whole world.", w: "Olympic Games", e: "🏅" }, { t: "The World Series", h: "The first one was played in 1903.", w: "World Series", e: "⚾" },
+    { t: "The Thanksgiving Parade", h: "Live zoo animals marched before the balloons.", w: "Macy's Thanksgiving Day Parade", e: "🎈" }, { t: "New Year's Eve", h: "Why do we watch a ball drop?", w: "Times Square Ball", e: "🎆" }, { t: "The Kentucky Derby", h: "Run every year since 1875.", w: "Kentucky Derby", e: "🐎" }] },
   { id: "gov", name: "Government and Laws", icon: "🏛️", photo: "United States Capitol", topics: [
-    { t: "The Supreme Court", w: "Supreme Court of the United States", e: "⚖️" }, { t: "The Constitution", w: "Constitution of the United States", e: "📜" }, { t: "Voting", w: "Voting", e: "🗳️" },
-    { t: "Social Security", w: "Social Security (United States)", e: "🪪" }, { t: "Seat Belt Laws", w: "Seat belt", e: "🔒" }, { t: "The Post Office", w: "United States Postal Service", e: "📬" }] },
-  { id: "money", name: "Money and Business", icon: "💵", photo: "Automated teller machine", topics: [
-    { t: "The Credit Card", w: "Credit card", e: "💳" }, { t: "The ATM", w: "Automated teller machine", e: "🏧" }, { t: "The Shopping Mall", w: "Shopping mall", e: "🛍️" },
-    { t: "The Stock Market", w: "New York Stock Exchange", e: "📈" }, { t: "Coupons", w: "Coupon", e: "✂️" }, { t: "The Paycheck", w: "Paycheck", e: "💵" }] },
+    { t: "The Supreme Court", h: "It had no building of its own until 1935.", w: "Supreme Court of the United States", e: "⚖️" }, { t: "The Constitution", h: "Written in one hot summer in 1787.", w: "Constitution of the United States", e: "📜" }, { t: "Voting", h: "Who gets to vote has changed many times.", w: "Voting", e: "🗳️" },
+    { t: "Social Security", h: "Born during the Great Depression.", w: "Social Security (United States)", e: "🪪" }, { t: "Seat Belt Laws", h: "Once an option, now the law almost everywhere.", w: "Seat belt", e: "🔒" }, { t: "The Post Office", h: "Benjamin Franklin was the first Postmaster General.", w: "United States Postal Service", e: "📬" }] },
+  { id: "money", name: "Money and Business", icon: "💵", photo: "Cash register", topics: [
+    { t: "The Credit Card", h: "How “charge it” changed shopping.", w: "Credit card", e: "💳" }, { t: "The ATM", h: "Cash at any hour began in the 1960s.", w: "Automated teller machine", e: "🏧" }, { t: "The Shopping Mall", h: "Why America fell in love with the mall.", w: "Shopping mall", e: "🛍️" },
+    { t: "The Stock Market", h: "It began under a tree on Wall Street.", w: "New York Stock Exchange", e: "📈" }, { t: "Coupons", h: "A coupon for a free Coca-Cola started it.", w: "Coupon", e: "✂️" }, { t: "The Paycheck", h: "How did workers get paid before checks?", w: "Paycheck", e: "💵" }] },
   { id: "tech", name: "Science and Technology", icon: "🔬", photo: "Personal computer", topics: [
-    { t: "The Internet", w: "Internet", e: "🌐" }, { t: "The Computer", w: "Personal computer", e: "💻" }, { t: "The Camera", w: "Camera", e: "📷" },
-    { t: "Electricity at Home", w: "Electrification", e: "⚡" }, { t: "Satellites", w: "Sputnik 1", e: "🛰️" }, { t: "The Calculator", w: "Calculator", e: "🧮" }] },
+    { t: "The Internet", h: "It started by linking a few universities.", w: "Internet", e: "🌐" }, { t: "The Computer", h: "The first ones filled whole rooms.", w: "Personal computer", e: "💻" }, { t: "The Camera", h: "The first photo took hours to capture.", w: "Camera", e: "📷" },
+    { t: "Electricity at Home", h: "Homes went from candles to light switches.", w: "Electrification", e: "⚡" }, { t: "Satellites", h: "It started with a beeping ball called Sputnik.", w: "Sputnik 1", e: "🛰️" }, { t: "The Calculator", h: "From the abacus to your pocket.", w: "Calculator", e: "🧮" }] },
   { id: "school", name: "School and Work", icon: "🎒", photo: "School bus", topics: [
-    { t: "The School Bus", w: "School bus", e: "🚌" }, { t: "The Pencil", w: "Pencil", e: "✏️" }, { t: "The Office", w: "Office", e: "🏢" },
-    { t: "The Weekend", w: "Workweek and weekend", e: "📅" }, { t: "The Lunchbox", w: "Lunchbox", e: "🥪" }, { t: "The Résumé", w: "Résumé", e: "📄" }] }
+    { t: "The School Bus", h: "The first ones were horse-drawn “kid hacks.”", w: "School bus", e: "🚌" }, { t: "The Pencil", h: "The “lead” was never lead.", w: "Pencil", e: "✏️" }, { t: "The Office", h: "When did the 9-to-5 desk job begin?", w: "Office", e: "🏢" },
+    { t: "The Weekend", h: "The two-day weekend is newer than you think.", w: "Workweek and weekend", e: "📅" }, { t: "The Lunchbox", h: "From tin pails to cartoon lunchboxes.", w: "Lunchbox", e: "🥪" }, { t: "The Résumé", h: "Even Leonardo da Vinci wrote a job letter.", w: "Résumé", e: "📄" }] }
 ];
 
 const state = { level: null, cat: null, seen: {}, story: null, ctl: null, fromOwn: false, report: null, listening: false, vNext: 0 };
@@ -559,7 +559,7 @@ function renderCats() {
 function topicCard(tp) {
   const ph = el("div", { class: "ph", text: tp.e || "📜" });
   const card = el("button", { class: "pick", type: "button" }, ph,
-    el("div", { class: "pb" }, el("b", { text: tp.t }), el("p", { text: tp.hook || "Tap to see its story, from the first spark to today." })));
+    el("div", { class: "pb" }, el("b", { text: tp.t }), el("p", { text: tp.hook || tp.h || "Tap to see its story, from the first spark to today." })));
   card.onclick = () => openTopic(tp.t);
   if (tp.w) wikiPhoto(tp.w).then(p => { if (p) { ph.textContent = ""; putPhoto(ph, p, tp.t); } });
   return card;
